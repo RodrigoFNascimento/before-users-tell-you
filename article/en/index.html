@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Before Your Users Tell You: what telemetry says about your application · Rodrigo Nascimento</title>
-  <meta name="description" content="TODO: one-sentence summary of the talk.">
+  <meta name="description" content="What metrics, traces, logs, OpenTelemetry, collectors, backends and monitors are for, told through one slow request. With .NET examples.">
   <link rel="alternate" hreflang="en" href="../en/">
   <link rel="alternate" hreflang="pt-BR" href="../pt-br/">
 
@@ -26,17 +26,161 @@
 
 <main>
   <header class="hero">
-    <h1>Before Your Users Tell You: what telemetry says about your application</h1>
-    <p class="lead">TODO: the takeaway in one sentence.</p>
+    <h1>Before Your Users Tell You</h1>
+    <p class="lead">One slow request, followed from a user's complaint to its cause, and how to hear about it first.</p>
     <div class="meta">
       <a class="btn" href="../slides/">▶ Slides (pt-BR)</a>
       <a class="btn ghost" href="https://github.com/RodrigoFNascimento/before-users-tell-you">Code</a>
-      <span>· Jan 2027 · X min read</span>
+      <span>· Jan 2027 · 7 min read</span>
     </div>
   </header>
 
   <!-- content:start -->
-  <p>TODO: the article. See .claude/skills/talk/phases/5-article.md.</p>
+  <p>On a Thursday morning, someone who uses a public library's app writes in: “Renewing my loan takes forever.” You open the app and renew a loan. It takes 0.2 seconds. You look for a crash and find none. You look for errors, and every renewal worked.</p>
+  <p>That leaves three questions:</p>
+  <ol>
+    <li>Is it really happening, and since when?</li>
+    <li>Where is the time going?</li>
+    <li>Why?</li>
+  </ol>
+  <p>And a worse one: you only know because this person wrote to you. How many didn't?</p>
+
+  <h2>You only know what the application told you</h2>
+  <p>On your machine, a debugger can stop the code and show what's inside. In production you can't stop it, and the slow renewal is already over. All you'll ever know about it is what the application recorded while it was happening.</p>
+  <p>A car solves the same problem. Nobody opens the bonnet on the road to check the engine: the engine sends its temperature to the panel. <strong>Telemetry</strong> is that data for software, sent out by the application about its own behaviour. <strong>Observability</strong> is being able to answer questions about a system from the outside, using that data.</p>
+  <p>Three kinds of telemetry answer the three questions: metrics, traces and logs.</p>
+
+  <h2>Metrics say that something is wrong</h2>
+  <p>A <strong>metric</strong> is a number measured over time: how many renewals, how long they take, how much memory is in use. Here is how long renewals took that week:</p>
+  <figure class="diagram">
+    <div>
+      <svg class="plot" viewBox="0 0 530 245" role="img" aria-label="Line chart from Monday to Thursday. The average renewal goes from 0.2 to 0.4 seconds on Tuesday. The slowest renewals jump to 4.3 seconds at the same moment.">
+        <line class="axis" x1="44" y1="14" x2="44" y2="210" /><line class="axis" x1="44" y1="210" x2="520" y2="210" />
+        <polyline class="average" points="44,201 210,201 215,192 520,192" />
+        <polyline class="slowest" points="44,197 84,195 124,198 168,196 210,197 215,22 280,20 340,24 400,21 460,23 520,22" />
+        <text x="36" y="39" text-anchor="end">4 s</text><text x="36" y="211" text-anchor="end">0 s</text>
+        <text x="103" y="232" text-anchor="middle">Mon</text><text x="222" y="232" text-anchor="middle">Tue</text><text x="341" y="232" text-anchor="middle">Wed</text><text x="460" y="232" text-anchor="middle">Thu</text>
+        <text class="slowest-name" x="232" y="48">Slowest: 4.3 s</text><text class="strong" x="232" y="180">Average: 0.4 s</text>
+      </svg>
+    </div>
+    <figcaption>The average barely moves. The slowest renewals show the problem.</figcaption>
+  </figure>
+  <p>The average went from 0.2 to 0.4 seconds, and nobody would look twice at that. But it's made of 95 renewals that took 0.2 seconds and 5 that took 4.3. Nobody waited 0.4 seconds. So look at the slowest requests too, not only at the average.</p>
+  <p>The first question has an answer: it's real, it hits 5 in every 100 renewals, and it started on Tuesday at 14:00. The message arrived two days later.</p>
+  <p>A metric is a total, which makes it cheap to keep. It's also the limit: it can't show you <em>one</em> renewal.</p>
+
+  <h2>Traces say where</h2>
+  <p>This is one of the slow renewals, from the inside. Before renewing, the loans API asks the catalogue API whether someone else is waiting for the book:</p>
+  <figure class="diagram">
+    <div>
+      <div class="trace">
+        <div class="span"><span>Renewal</span><div class="track"><div class="bar" style="--from: 0%; --len: 100%"></div></div><strong>4.3 s</strong></div>
+        <div class="span child"><span>Call to catalogue</span><div class="track"><div class="bar" style="--from: 1%; --len: 46.5%"></div></div><strong>2 s</strong></div>
+        <div class="span child"><span>Call to catalogue</span><div class="track"><div class="bar" style="--from: 47.5%; --len: 46.5%"></div></div><strong>2 s</strong></div>
+        <div class="span child"><span>Call to catalogue</span><div class="track"><div class="bar" style="--from: 94%; --len: 4.7%"></div></div><strong>0.2 s</strong></div>
+      </div>
+    </div>
+    <figcaption>The code asks once. The trace shows three calls.</figcaption>
+  </figure>
+  <p>The whole picture is a <strong>trace</strong>: the path of one request, from start to finish. Each bar is a <strong>span</strong>: one step, with a name, a start and a duration. The renewal is the <em>parent</em> of the other three, which is how you know they happened inside it.</p>
+
+  <h3>The first component creates the trace id</h3>
+  <p>The spans find each other through a <strong>trace id</strong>, a random number they all carry. In a system with an app, two APIs, a Redis and a database, the rule for who creates it is short: <strong>got an id? Use it. Didn't get one? Create it.</strong></p>
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  app["App&lt;br/&gt;creates the id"] -->|traceparent| loans["Loans API&lt;br/&gt;uses it"]
+  loans -->|traceparent| catalogue["Catalogue API&lt;br/&gt;uses it"]
+  catalogue --> data["Redis, database&lt;br/&gt;no spans of their own"]
+  style app stroke:#7c9cff,stroke-width:3px
+    </pre>
+    <figcaption>The id is born in the first component that sends telemetry.</figcaption>
+  </figure>
+  <p>The id travels in an HTTP header called <code>traceparent</code>, a W3C standard<sup><a href="#ref-w3c">[1]</a></sup>, so it works between languages and tools. If the app sends no telemetry, no header arrives, and the loans API creates the id. The trace starts one step later and is as useful as before.</p>
+  <p>Redis and the database usually create no spans. The API that calls them records the call as a span of its own. Each component sends its spans separately, and the shared id puts them together afterwards. The telemetry libraries do all of this for you.</p>
+
+  <h3>Baggage carries your own data along</h3>
+  <p>Sometimes a service further down needs something only the first one knows, such as the library branch. <strong>Baggage</strong> is a set of key-value pairs that travels with the request, next to the trace id. Each service can read it and add it to its own spans, metrics or logs.</p>
+  <p>It's passed on automatically, possibly to other companies' APIs, and nothing checks that it wasn't changed along the way.<sup><a href="#ref-baggage">[2]</a></sup> Never put personal data or credentials in it.</p>
+
+  <h2>Logs say why</h2>
+  <p>The time goes to the catalogue. But the code calls it once, so who asked for the other two calls?</p>
+  <p>A <strong>log</strong> is a record of something that happened, with the time and the details. Searching the logs for that Thursday gives you thousands of lines, from everybody's renewals. Filtering them by the trace id of the slow renewal leaves two:</p>
+  <pre class="logs">Catalogue timed out after 2 s. Trying again (attempt 2 of 3).
+Catalogue timed out after 2 s. Trying again (attempt 3 of 3).</pre>
+  <p>It was a retry. It did its job, so the renewal worked and no error ever reached the user. It also hid the problem from the team.</p>
+  <p>Why is the catalogue slow? The same method continues there, with its own metrics, traces and logs. Its team now gets a trace to start from, not “the app is slow”.</p>
+
+  <h2>OpenTelemetry does most of the work</h2>
+  <p>Monitoring tools used to come with their own libraries, so changing tools meant changing code. <strong>OpenTelemetry</strong> is an open standard, with libraries, for producing and sending telemetry. It works with many tools and belongs to none of them. It doesn't store the data or show it on a screen.</p>
+  <p>In .NET, this turns it on:</p>
+  <!-- snippet: 03-logs/src/LoggedRenewals/Telemetry.cs#AddTelemetry -->
+  <p>The chart and every span above come from these lines, without touching the code that renews a loan. What's left to write is what only your domain knows. ASP.NET Core knows the HTTP status, but not whether a loan was renewed or refused, so a metric counts that:</p>
+  <!-- snippet: 01-metrics/src/CountedRenewals/RenewalCounter.cs#Count -->
+  <p>On the trace, one line adds the loan id, so you can find this renewal later. (.NET calls a span an <code>Activity</code>.)</p>
+  <!-- snippet: 02-traces/src/TracedRenewals/LoanRenewals.cs#RenewLoan -->
+  <p>Ids belong on spans and logs, not on metrics, where each different value becomes a separate series to store. Names, documents and e-mail addresses belong nowhere in telemetry, because many people can read it.</p>
+  <p>The log uses the same <code>ILogger</code> as always. OpenTelemetry adds the trace id:</p>
+  <!-- snippet: 03-logs/src/LoggedRenewals/CatalogueClient.cs#LogRetry -->
+
+  <h2>A backend stores it, a collector delivers it</h2>
+  <p>The chart, the trace and the filtered logs all came from an <strong>observability backend</strong>. The name can mislead: it isn't your application's backend. It's a separate system that receives telemetry from every application, stores it, and answers with searches, charts and alerts. You can run an open-source one or pay for a service.</p>
+  <p>Between the two there's often a <strong>collector</strong>, a separate program that receives telemetry, processes it and passes it on:</p>
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  apps["Applications&lt;br/&gt;send"] --> collector["Collector&lt;br/&gt;processes, passes on"]
+  collector --> backend["Observability backend&lt;br/&gt;stores, answers"]
+  style collector stroke:#7c9cff,stroke-width:3px
+    </pre>
+    <figcaption>The applications only know the collector's address.</figcaption>
+  </figure>
+  <ul>
+    <li>The application hands its data over and goes back to work. If the backend is down, retrying is the collector's job.</li>
+    <li>Sensitive data can be removed before it leaves.</li>
+    <li>Changing the backend means changing the collector's configuration, not every application.</li>
+  </ul>
+  <p>Sending straight to the backend is a good way to start. In general, OpenTelemetry's documentation recommends a collector.<sup><a href="#ref-collector">[3]</a></sup></p>
+
+  <h2>A dashboard waits, a monitor warns</h2>
+  <p>On Tuesday at 14:00, the data was all there, and nobody was looking.</p>
+  <div class="cols">
+    <div class="card">
+      <h3>Dashboard</h3>
+      <p>A screen with the charts that matter. It answers <strong>when someone looks</strong>. In the car, it's the panel.</p>
+    </div>
+    <div class="card accent">
+      <h3>Monitor</h3>
+      <p>A rule that's checked all the time. It warns the team <strong>when the rule is broken</strong>. In the car, it's the light that comes on.</p>
+    </div>
+  </div>
+  <p>The warning is the <strong>alert</strong>, and some tools call the monitor an alert rule.</p>
+
+  <h2>Alert on what users feel</h2>
+  <p>The obvious plan is to alert on everything: CPU, memory, every error. Then one night the CPU hits 90% because a report is running. No user notices, but the team gets an alert. After twenty of those, nobody reads the next one, and the next one is the renewals.</p>
+  <p>Nobody feels CPU. Everybody feels waiting. So the monitor for this story watches the wait:</p>
+  <p><strong>More than 1 in every 100 renewals takes longer than 2 seconds, for 5 minutes.</strong></p>
+  <p>The numbers are an example, and yours will differ. What matters is that the cause can be the catalogue, the database or the network, and the same alert catches it. A second monitor watches for renewals that fail.</p>
+  <p>CPU still has a place, on the dashboard. It's a clue for finding the cause <em>after</em> the alert. Google's book on running large systems makes a similar case: put more effort into catching symptoms than causes.<sup><a href="#ref-sre">[4]</a></sup></p>
+
+  <h2>The same Tuesday, with telemetry</h2>
+  <p>At 14:00 the renewals get slow. A few minutes later, the monitor warns the team. The metric says since when, the trace says where, and the logs say why. The catalogue's team has a trace that same afternoon.</p>
+  <p>On Thursday morning, nobody writes in. This time, that's good news.</p>
+
+  <blockquote class="takeaway">Your application should tell you something is wrong before your users do, and show you where to look.</blockquote>
+
+  <h2>Try it</h2>
+  <p>The <a href="https://github.com/RodrigoFNascimento/before-users-tell-you/tree/main/examples/03-logs">last example</a> starts the two APIs, a collector and a backend with one command, and creates slow renewals for you to investigate. Every example has a tutorial in its README.</p>
+
+  <h2>References</h2>
+  <ol>
+    <li id="ref-w3c">W3C, <a href="https://www.w3.org/TR/trace-context/">Trace Context</a>.</li>
+    <li id="ref-baggage">OpenTelemetry, <a href="https://opentelemetry.io/docs/concepts/signals/baggage/">Baggage</a>.</li>
+    <li id="ref-collector">OpenTelemetry, <a href="https://opentelemetry.io/docs/collector/">Collector</a>.</li>
+    <li id="ref-sre">Google, Site Reliability Engineering, <a href="https://sre.google/sre-book/monitoring-distributed-systems/">Monitoring Distributed Systems</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/concepts/observability-primer/">Observability primer</a>, for the definitions of telemetry, metrics, traces and logs.</li>
+    <li>Microsoft, <a href="https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel">.NET observability with OpenTelemetry</a>.</li>
+  </ol>
   <!-- content:end -->
 </main>
 
