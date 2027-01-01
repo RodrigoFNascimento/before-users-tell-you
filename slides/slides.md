@@ -800,7 +800,59 @@ Então a aplicação está falando. Quem está ouvindo?
 
 ---
 
-# Do código até a tela
+# Backend de observabilidade: guarda e responde
+
+<p class="lead">Um sistema à parte. Não é o backend da nossa aplicação.</p>
+
+<div class="grid grid-cols-3 gap-5 mt-6">
+<div v-click class="card">
+
+### Recebe
+
+Métricas, traces e logs de todas as aplicações
+
+</div>
+<div v-click class="card">
+
+### Guarda
+
+Para olhar o que já passou
+
+</div>
+<div v-click class="card card-accent">
+
+### Responde
+
+Com buscas, gráficos e alertas
+
+</div>
+</div>
+
+<p v-click class="lead big !mt-8">Foi nele que achamos <em>a renovação lenta</em>.</p>
+
+<!--
+**Backend de observabilidade: guarda e responde.**
+
+**Um sistema à parte. Não é o backend da nossa aplicação.**
+
+O nome confunde, porque a gente chama de backend as nossas APIs. Aqui é outra coisa: é o sistema que fica com a telemetria.
+
+[click] **Recebe métricas, traces e logs de todas as aplicações.**
+
+[click] **Guarda, para olhar o que já passou.**
+
+A renovação lenta de terça já acabou, mas o trace dela continua lá.
+
+[click] **Responde, com buscas, gráficos e alertas.**
+
+[click] **Foi nele que achamos a renovação lenta.**
+
+O gráfico, o trace e a busca nos logs: tudo aquilo era o backend respondendo. Ele pode ser um programa de código aberto que a gente mesmo roda, ou um serviço pago.
+-->
+
+---
+
+# Do código até o backend
 
 <div class="flow mt-8">
 <div class="card">
@@ -810,32 +862,32 @@ Então a aplicação está falando. Quem está ouvindo?
 Enviam telemetria
 
 </div>
-<div v-click="2" class="card card-accent">
+<div v-click class="card card-accent">
 
 ### Collector
 
 Recebe, processa e passa adiante
 
 </div>
-<div v-click="1" class="card">
+<div class="card">
 
 ### Backend de observabilidade
 
-Guarda e deixa pesquisar
+Guarda e responde
 
 </div>
 </div>
 
-<p v-click="3" class="lead big !mt-8">O collector é <em>um programa à parte</em>, no meio do caminho.</p>
+<p v-click class="lead big !mt-8">O collector é <em>um programa à parte</em>, no meio do caminho.</p>
 
 <!--
-**Do código até a tela.**
+**Do código até o backend.**
 
 **Aplicações: enviam telemetria.**
 
-[click] **Backend de observabilidade: guarda e deixa pesquisar.**
+**Backend de observabilidade: guarda e responde.**
 
-Os gráficos, os traces e a busca nos logs ficam ali. Pode ser um programa de código aberto que a gente mesmo roda, ou um serviço pago.
+E entre os dois costuma ter mais uma peça.
 
 [click] **Collector: recebe, processa e passa adiante.**
 
