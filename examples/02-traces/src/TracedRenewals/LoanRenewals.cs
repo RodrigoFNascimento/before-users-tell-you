@@ -7,10 +7,10 @@ internal static class LoanRenewals
     public static void MapLoanRenewals(this IEndpointRouteBuilder app) =>
         app.MapPost("/loans/{loanId}/renewals", RenewLoan);
 
+    // .NET calls a span an Activity. The current one is the request's, created by ASP.NET Core.
     private static async Task<IResult> RenewLoan(
         string loanId, LoanStore loans, CatalogueClient catalogue)
     {
-        // .NET calls a span an Activity. This one is the request's, created by ASP.NET Core.
         Activity.Current?.SetTag("library.loan.id", loanId);
 
         if (loans.Find(loanId) is not { } loan)

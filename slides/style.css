@@ -103,3 +103,47 @@ html.dark {
   border: 1px solid var(--border);
   border-radius: var(--radius) !important;
 }
+
+/* A trace: one row per span, placed on a shared time axis */
+.trace { display: grid; gap: 0.45rem; }
+.span { display: grid; grid-template-columns: 15rem 1fr 4rem; gap: 0.9rem; align-items: center; }
+.span p { margin: 0; }
+.span.child p:first-child { padding-left: 1.4rem; }
+.span .time { font-weight: 600; text-align: right; }
+.track { background: var(--surface-2); border-radius: 8px; height: 1.9rem; }
+.bar {
+  background: var(--accent);
+  border-radius: 8px;
+  height: 100%;
+  margin-left: var(--from, 0%);
+  width: var(--len, 100%);
+}
+.child .bar { background: var(--accent-2); }
+
+/* A path through components: cards joined by arrows */
+.flow { display: flex; align-items: stretch; gap: 2.6rem; }
+.flow > * { flex: 1; position: relative; }
+.flow > * + *::before {
+  color: var(--muted);
+  content: '→';
+  font-size: 1.7rem;
+  font-weight: 800;
+  left: -2.15rem;
+  position: absolute;
+  top: calc(50% - 1.3rem);
+}
+
+/* A line chart. Axis labels come from data-label, so they stay out of the slide's text. */
+.chart { border-bottom: 2px solid var(--border); border-left: 2px solid var(--border); height: 15rem; margin: 0 9rem 2rem 3.5rem; position: relative; }
+.chart svg { height: 100%; inset: 0; position: absolute; width: 100%; }
+.chart polyline { fill: none; stroke-linejoin: round; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.chart .average { stroke: var(--muted); }
+.chart .slowest { stroke: var(--accent); }
+.chart [data-label]::before { color: var(--muted); content: attr(data-label); font-size: 1rem; position: absolute; transform: translate(-50%, 0); white-space: nowrap; }
+.chart .line-name { white-space: nowrap; font-weight: 600; left: calc(100% + 0.7rem); line-height: 1.2; margin: 0; position: absolute; }
+
+/* Log lines: the ones from other requests step back */
+.logs { font-size: 0.95rem; line-height: 1.9; white-space: pre; }
+.logs .other { color: var(--muted); }
+
+.shot { border: 1px solid var(--border); border-radius: var(--radius); width: 100%; }

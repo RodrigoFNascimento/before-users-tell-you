@@ -57,10 +57,9 @@ We expected one call to the catalogue, and there are three. That's where the tim
 ```
 
 [The endpoint](src/TracedRenewals/LoanRenewals.cs) adds what only the library knows, so you can find
-this renewal later:
+this renewal later. .NET calls a span an `Activity`, and the current one is the request's:
 
 ```csharp
-// .NET calls a span an Activity. This one is the request's, created by ASP.NET Core.
 Activity.Current?.SetTag("library.loan.id", loanId);
 ```
 
