@@ -1,2 +1,16 @@
 <Solution>
+  <Folder Name="/01-metrics/">
+    <Project Path="01-metrics/src/CountedRenewals/CountedRenewals.csproj" />
+    <Project Path="01-metrics/tests/CountedRenewals.Tests/CountedRenewals.Tests.csproj" />
+  </Folder>
+  <Folder Name="/02-traces/">
+    <Project Path="02-traces/src/TracedRenewals.Catalogue/TracedRenewals.Catalogue.csproj" />
+    <Project Path="02-traces/src/TracedRenewals/TracedRenewals.csproj" />
+    <Project Path="02-traces/tests/TracedRenewals.Tests/TracedRenewals.Tests.csproj" />
+  </Folder>
+  <Folder Name="/03-logs/">
+    <Project Path="03-logs/src/LoggedRenewals.Catalogue/LoggedRenewals.Catalogue.csproj" />
+    <Project Path="03-logs/src/LoggedRenewals/LoggedRenewals.csproj" />
+    <Project Path="03-logs/tests/LoggedRenewals.Tests/LoggedRenewals.Tests.csproj" />
+  </Folder>
 </Solution>

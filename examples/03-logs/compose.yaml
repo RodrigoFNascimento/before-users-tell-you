@@ -1,0 +1,51 @@
+# Loans API and catalogue API -> collector -> backend, plus some members renewing loans.
+services:
+  loans-api:
+    build: &build
+      context: ..
+      dockerfile: 03-logs/Dockerfile
+      args:
+        PROJECT: LoggedRenewals
+    environment:
+      Catalogue__Address: http://catalogue-api:8080
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+    ports:
+      - "127.0.0.1:5093:8080"
+    depends_on:
+      - catalogue-api
+      - collector
+
+  catalogue-api:
+    build:
+      <<: *build
+      args:
+        PROJECT: LoggedRenewals.Catalogue
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+    depends_on:
+      - collector
+
+  # Receives the telemetry of both APIs and passes it on.
+  collector:
+    image: otel/opentelemetry-collector:0.167.0
+    command: ["--config=/etc/collector.yaml"]
+    volumes:
+      - ./collector.yaml:/etc/collector.yaml:ro
+    depends_on:
+      - backend
+
+  # Stores the telemetry and shows it at http://localhost:3000. For development only.
+  backend:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Members renewing loans: 5 in every 100 renewals are the slow one.
+  members:
+    image: curlimages/curl:8.24.0
+    entrypoint: ["/bin/sh", "/members.sh"]
+    init: true
+    volumes:
+      - ./members.sh:/members.sh:ro
+    depends_on:
+      - loans-api
