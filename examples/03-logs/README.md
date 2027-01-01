@@ -49,7 +49,8 @@ docker compose up --build
 The APIs only know the collector's address. To change the backend, you change
 [the collector's configuration](collector.yaml) and leave the APIs as they are.
 
-Wait a minute or two, then open <http://localhost:3000>. It's Grafana, the screen of the
+Wait about five minutes: metrics are sent once a minute, and a chart needs a few of them. Then
+open <http://localhost:3000>. It's Grafana, the screen of the
 backend. Go to **Explore** and answer the three questions:
 
 1. **Is it really happening?** Choose **Prometheus** and ask for the share of renewals that
@@ -67,7 +68,8 @@ backend. Go to **Explore** and answer the three questions:
    { resource.service.name = "loans-api" && span.library.loan.id != "" && duration > 2s }
    ```
 
-   Open one: three calls to the catalogue, and the catalogue's own spans in the same trace.
+   Open one: three calls to the catalogue, and the catalogue's own spans in the same trace. The
+   two calls that timed out are marked as errors, although the renewal itself answered 200.
 3. **Why?** Copy the trace id, choose **Loki** and filter by it:
 
    ```text
