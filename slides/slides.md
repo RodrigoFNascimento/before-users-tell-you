@@ -800,7 +800,7 @@ Então a aplicação está falando. Quem está ouvindo?
 
 ---
 
-# Backend de observabilidade: guarda e responde
+# O que é um backend de observabilidade
 
 <p class="lead">Um sistema à parte. Não é o backend da nossa aplicação.</p>
 
@@ -831,7 +831,7 @@ Com buscas, gráficos e alertas
 <p v-click class="lead big !mt-8">Foi nele que achamos <em>a renovação lenta</em>.</p>
 
 <!--
-**Backend de observabilidade: guarda e responde.**
+**O que é um backend de observabilidade.**
 
 **Um sistema à parte. Não é o backend da nossa aplicação.**
 
