@@ -1,0 +1,9 @@
+{
+  "name": "before-users-tell-you",
+  "private": true,
+  "workspaces": ["slides"],
+  "scripts": {
+    "slides": "npm run dev -w slides",
+    "article": "npm run preview --prefix article"
+  }
+}
